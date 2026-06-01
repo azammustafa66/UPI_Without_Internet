@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: upi-offline-mesh
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JAVA_TOOL_OPTIONS
+        # Free tier is 512 MB; keep the JVM well under the ceiling.
+        value: "-Xmx384m -Xss512k -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC"
