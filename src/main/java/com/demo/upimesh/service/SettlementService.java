@@ -1,13 +1,12 @@
 package com.demo.upimesh.service;
 
 import com.demo.upimesh.model.Account;
-import com.demo.upimesh.model.AccountRepository;
+import com.demo.upimesh.repos.AccountRepository;
 import com.demo.upimesh.model.PaymentInstruction;
 import com.demo.upimesh.model.Transaction;
-import com.demo.upimesh.model.TransactionRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.demo.upimesh.repos.TransactionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,12 +24,12 @@ import java.time.Instant;
  * but defense in depth.)
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class SettlementService {
 
-    private static final Logger log = LoggerFactory.getLogger(SettlementService.class);
-
-    @Autowired private AccountRepository accounts;
-    @Autowired private TransactionRepository transactions;
+    private final AccountRepository accounts;
+    private final TransactionRepository transactions;
 
     @Transactional
     public Transaction settle(PaymentInstruction instruction, String packetHash,

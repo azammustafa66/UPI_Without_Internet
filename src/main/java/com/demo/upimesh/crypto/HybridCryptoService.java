@@ -2,7 +2,7 @@ package com.demo.upimesh.crypto;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.demo.upimesh.model.PaymentInstruction;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
@@ -37,6 +37,7 @@ import java.util.Base64;
  * untrusted intermediates to hold.
  */
 @Service
+@RequiredArgsConstructor
 public class HybridCryptoService {
 
     private static final String RSA_TRANSFORMATION = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding";
@@ -49,8 +50,7 @@ public class HybridCryptoService {
     private final SecureRandom rng = new SecureRandom();
     private final ObjectMapper json = new ObjectMapper();
 
-    @Autowired
-    private ServerKeyHolder serverKey;
+    private final ServerKeyHolder serverKey;
 
     /**
      * Encrypt a payment instruction with the server's public key.

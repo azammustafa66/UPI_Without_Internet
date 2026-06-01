@@ -1,8 +1,7 @@
 package com.demo.upimesh.service;
 
 import com.demo.upimesh.model.MeshPacket;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -20,9 +19,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * backend — simulating the moment a phone walks outside and gets 4G.
  */
 @Service
+@Slf4j
 public class MeshSimulatorService {
-
-    private static final Logger log = LoggerFactory.getLogger(MeshSimulatorService.class);
 
     private final Map<String, VirtualDevice> devices = new ConcurrentHashMap<>();
 

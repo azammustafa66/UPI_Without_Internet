@@ -3,13 +3,12 @@ package com.demo.upimesh.service;
 import com.demo.upimesh.crypto.HybridCryptoService;
 import com.demo.upimesh.crypto.ServerKeyHolder;
 import com.demo.upimesh.model.Account;
-import com.demo.upimesh.model.AccountRepository;
+import com.demo.upimesh.repos.AccountRepository;
 import com.demo.upimesh.model.MeshPacket;
 import com.demo.upimesh.model.PaymentInstruction;
 import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -23,13 +22,13 @@ import java.util.UUID;
  *   - simulates "sender phone creates an encrypted packet" flow
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class DemoService {
 
-    private static final Logger log = LoggerFactory.getLogger(DemoService.class);
-
-    @Autowired private AccountRepository accounts;
-    @Autowired private HybridCryptoService crypto;
-    @Autowired private ServerKeyHolder serverKey;
+    private final AccountRepository accounts;
+    private final HybridCryptoService crypto;
+    private final ServerKeyHolder serverKey;
 
     @PostConstruct
     public void seedAccounts() {
