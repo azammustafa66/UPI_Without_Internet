@@ -5,12 +5,12 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
  * Entry point for the offline UPI mesh demo.
- *
+ * <p>
  * Run from terminal:
  *   ./mvnw spring-boot:run        (Linux/Mac)
  *   mvnw.cmd spring-boot:run      (Windows)
- *
- * Then open http://localhost:8080
+ * <p>
+ * Then open <a href="http://localhost:8080">...</a>
  */
 @SpringBootApplication
 public class UpiMeshApplication {

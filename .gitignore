@@ -1,8 +1,46 @@
+# Build output
 target/
-.mvn/wrapper/maven-wrapper.jar
+build/
+out/
 *.class
+*.jar
+*.war
+
+# Maven wrapper internals (the scripts themselves are committed)
+.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot
+HELP.md
+spring-shell.log
+
+# Logs
 *.log
+logs/
+
+# IDE / editor
 .idea/
 *.iml
+*.ipr
+*.iws
 .vscode/
+.settings/
+.project
+.classpath
+.factorypath
+nbproject/private/
+.nb-gradle/
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Local config / secrets
+*.env
+.env.local
+application-local.properties
+application-local.yml
+src/main/resources/application-local.*
+
+# H2 / local DB files (in-memory by default, but just in case)
+*.mv.db
+*.trace.db

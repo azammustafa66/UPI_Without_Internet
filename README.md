@@ -1,8 +1,10 @@
-# UPI Offline Mesh — Demo
+# UPI Offline Mesh
 
-A Spring Boot backend that demonstrates **offline UPI payments routed through a Bluetooth-style mesh network**. You're in a basement with zero connectivity. You send your friend ₹500. Your phone encrypts the payment, broadcasts it to nearby phones, and the packet hops device-to-device until *some* phone walks outside, gets 4G, and silently uploads it to this backend. The backend decrypts, deduplicates, and settles.
+A Spring Boot backend exploring what an offline UPI flow could look like if payments were routed peer-to-peer through a Bluetooth-style mesh.
 
-This repo is the **server side** of that system, plus a software simulator of the mesh so you can demo the whole flow on a single laptop without any real Bluetooth hardware.
+The scenario: you're somewhere with no connectivity and you want to send a friend ₹500. Your phone encrypts the payment for the backend, hands the ciphertext to whatever nearby phones it can reach over BLE, and that packet gossips device-to-device until some phone eventually walks into 4G and forwards it to this server. The server decrypts, deduplicates, and settles.
+
+This repo is the server side, plus a software simulator of the mesh so the whole flow runs on a single laptop without any real Bluetooth hardware.
 
 ---
 
@@ -84,7 +86,7 @@ The dashboard has four buttons that walk through the full pipeline. The intended
 
 ### Step 1 — Compose a payment
 
-Choose sender, receiver, amount, PIN. Click **"📤 Inject into Mesh"**.
+Choose sender, receiver, amount, PIN. Click **"Inject into mesh"**.
 
 **What actually happens on the backend:**
 - The server pretends to be the sender's phone.
@@ -97,7 +99,7 @@ You'll see `phone-alice` now holds 1 packet.
 
 ### Step 2 — Run gossip rounds
 
-Click **"🔄 Run Gossip Round"**. Then click it again.
+Click **"Gossip once"**. Then click it again.
 
 Each round, every device that holds a packet broadcasts it to every other device within "Bluetooth range" (which, in our simulator, means everyone). TTL decrements per hop.
 
@@ -107,7 +109,7 @@ In the real system this would happen organically as people walk past each other 
 
 ### Step 3 — Bridge node walks outside
 
-Click **"📡 Bridges Upload to Backend"**.
+Click **"Flush bridges"**.
 
 `phone-bridge` is the only device with `hasInternet=true`. The dashboard simulates that phone walking outside and getting 4G. It POSTs every packet it holds to `/api/bridge/ingest`.
 
@@ -120,7 +122,7 @@ The backend pipeline runs:
 
 Watch the **Account Balances** table — money has moved. Watch the **Transaction Ledger** — a new row appears.
 
-### Step 4 — Demonstrate idempotency (the killer feature)
+### Step 4 — Exercise idempotency
 
 Reset the mesh. Inject a single packet. Run gossip 2 times. Now **all 5 devices hold the same packet, including multiple bridges in a more complex setup**.
 
@@ -247,46 +249,50 @@ See `BridgeIngestionService.java` for the freshness check.
 
 ```
 upi-offline-mesh/
-├── pom.xml                                  Maven build, Spring Boot 3.3, Java 17
-├── mvnw, mvnw.cmd                           Maven wrapper (no install needed)
-├── README.md                                this file
+├── pom.xml                                  Maven build. Spring Boot 3.3, Java 17, Lombok
+├── mvnw, mvnw.cmd                           Maven wrapper
+├── README.md
 └── src/main/
     ├── resources/
-    │   ├── application.properties           H2 in-memory DB, port 8080, TTLs
+    │   ├── application.properties           H2 in-memory DB, port 8080, freshness TTL
     │   └── templates/dashboard.html         The interactive demo UI
     └── java/com/demo/upimesh/
         ├── UpiMeshApplication.java          Spring Boot main class
         │
-        ├── model/                           ── Domain layer
+        ├── model/                           Domain types
         │   ├── Account.java                 JPA entity. @Version = optimistic lock
-        │   ├── AccountRepository.java       Spring Data JPA
-        │   ├── Transaction.java             Settled-tx ledger. unique idx on packetHash
-        │   ├── TransactionRepository.java   Spring Data JPA
+        │   ├── Transaction.java             Settled-tx ledger. Unique index on packetHash
         │   ├── MeshPacket.java              Wire format. Outer fields readable, ciphertext opaque
-        │   └── PaymentInstruction.java      Decrypted payload (sender/receiver/amount/nonce/time)
+        │   └── PaymentInstruction.java      Decrypted payload (sender, receiver, amount, nonce, signedAt)
         │
-        ├── crypto/                          ── Cryptography layer
-        │   ├── ServerKeyHolder.java         Generates RSA-2048 keypair on startup
-        │   └── HybridCryptoService.java     RSA-OAEP + AES-256-GCM encrypt/decrypt + ciphertext hash
+        ├── repos/                           Spring Data repositories
+        │   ├── AccountRepository.java
+        │   └── TransactionRepository.java
         │
-        ├── service/                         ── Business logic
-        │   ├── DemoService.java             Seeds accounts, simulates a sender phone
+        ├── crypto/                          Cryptography
+        │   ├── ServerKeyHolder.java         Generates an RSA-2048 keypair on startup
+        │   └── HybridCryptoService.java     RSA-OAEP + AES-256-GCM, plus the ciphertext hash
+        │
+        ├── service/                         Business logic
+        │   ├── DemoService.java             Seeds accounts and simulates a sender phone
         │   ├── VirtualDevice.java           One simulated phone in the mesh
         │   ├── MeshSimulatorService.java    Gossip protocol across virtual devices
-        │   ├── IdempotencyService.java      ConcurrentHashMap = JVM-local Redis SETNX
+        │   ├── IdempotencyService.java      ConcurrentHashMap as a stand-in for Redis SETNX
         │   ├── SettlementService.java       @Transactional debit + credit + ledger insert
-        │   └── BridgeIngestionService.java  THE pipeline: hash → claim → decrypt → freshness → settle
+        │   └── BridgeIngestionService.java  The pipeline: hash → claim → decrypt → freshness → settle
         │
-        ├── controller/                      ── HTTP layer
-        │   ├── ApiController.java           All REST endpoints
+        ├── controller/                      HTTP layer
+        │   ├── ApiController.java           REST endpoints
         │   └── DashboardController.java     Serves the dashboard HTML at /
         │
         └── config/
             └── AppConfig.java               @EnableScheduling for cache eviction
 
 src/test/java/com/demo/upimesh/
-└── IdempotencyConcurrencyTest.java          The 3-bridges-at-once test + tamper test
+└── IdempotencyConcurrencyTest.java          Round-trip, tamper, and 3-bridges-at-once tests
 ```
+
+Dependency injection uses constructor injection via Lombok `@RequiredArgsConstructor` on every Spring bean; no field-level `@Autowired` anywhere in the codebase.
 
 ---
 
@@ -375,14 +381,14 @@ The cryptography and idempotency code is essentially production-shaped. The infr
 
 ## Honest limitations of the concept
 
-I want this README to be useful to you when someone reviews the project, so let's be straight about what this design **does not** solve. These are not implementation bugs — they're inherent to "no internet, anywhere in the chain":
+Things this design does *not* solve. These aren't implementation bugs — they're inherent to the "no internet anywhere in the sender's chain" premise:
 
 1. **The receiver has no way to verify the sender has the funds.** When sender hands receiver a phone showing "₹500 sent," it's an IOU, not a settled payment. If the sender's account is empty when the packet finally reaches the backend, the settlement will be `REJECTED` and the receiver is out ₹500 with no recourse. *This is why real offline UPI (UPI Lite) uses a pre-funded hardware-backed wallet* — to give cryptographic proof of available funds offline.
 2. **A malicious sender can double-spend offline.** With ₹500 in their account, they could send a packet to Bob in basement A, walk to basement B, and send another ₹500 to Carol. Whichever packet hits the backend first wins; the other gets `REJECTED`. Same root cause as #1.
 3. **Bluetooth in real life is hard.** Background BLE on Android is heavily throttled since Android 8. iOS peripheral mode is locked down. Two strangers' phones reliably forming a GATT connection while the apps aren't actively open is genuinely difficult and a lot of energy. This demo skips that problem entirely by simulating the mesh.
 4. **Privacy / liability.** A stranger carries your encrypted transaction packet on their phone. They can't read it, but its existence is metadata. In a real deployment you'd want to think about regulatory disclosures and what happens if a device is seized.
 
-For a college / portfolio project: name the concept honestly as **"mesh-routed deferred settlement"** rather than "real-time offline UPI," and you'll have a much stronger pitch. The cryptography and idempotency work here is real engineering and worth showing off.
+The more honest name for what's built here is **"mesh-routed deferred settlement"** rather than "real-time offline UPI." The cryptography and idempotency pieces, though, are production-shaped.
 
 ---
 
