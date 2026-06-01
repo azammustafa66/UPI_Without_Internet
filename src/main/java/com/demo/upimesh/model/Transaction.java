@@ -1,6 +1,9 @@
 package com.demo.upimesh.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -10,6 +13,9 @@ import java.time.Instant;
  * The packetHash is the idempotency key — uniqueness is enforced at the DB level
  * as a defense-in-depth fallback if the Redis-style cache layer ever fails.
  */
+@Getter
+@Setter
+@NoArgsConstructor
 @Entity
 @Table(name = "transactions",
         indexes = { @Index(name = "idx_packet_hash", columnList = "packetHash", unique = true) })
@@ -48,36 +54,4 @@ public class Transaction {
     private Status status;
 
     public enum Status { SETTLED, REJECTED }
-
-    public Transaction() {}
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public String getPacketHash() { return packetHash; }
-    public void setPacketHash(String packetHash) { this.packetHash = packetHash; }
-
-    public String getSenderVpa() { return senderVpa; }
-    public void setSenderVpa(String senderVpa) { this.senderVpa = senderVpa; }
-
-    public String getReceiverVpa() { return receiverVpa; }
-    public void setReceiverVpa(String receiverVpa) { this.receiverVpa = receiverVpa; }
-
-    public BigDecimal getAmount() { return amount; }
-    public void setAmount(BigDecimal amount) { this.amount = amount; }
-
-    public Instant getSignedAt() { return signedAt; }
-    public void setSignedAt(Instant signedAt) { this.signedAt = signedAt; }
-
-    public Instant getSettledAt() { return settledAt; }
-    public void setSettledAt(Instant settledAt) { this.settledAt = settledAt; }
-
-    public String getBridgeNodeId() { return bridgeNodeId; }
-    public void setBridgeNodeId(String bridgeNodeId) { this.bridgeNodeId = bridgeNodeId; }
-
-    public int getHopCount() { return hopCount; }
-    public void setHopCount(int hopCount) { this.hopCount = hopCount; }
-
-    public Status getStatus() { return status; }
-    public void setStatus(Status status) { this.status = status; }
 }
