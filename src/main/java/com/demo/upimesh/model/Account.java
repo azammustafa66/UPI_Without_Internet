@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 @Getter
 @Entity
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "accounts")
 public class Account {
 
@@ -28,10 +29,9 @@ public class Account {
     @Version  // Optimistic locking — prevents lost updates on concurrent transfers
     private Long version;
 
-    public Account(String vpa, String holderName, BigDecimal balance) {
-        this.vpa = vpa;
-        this.holderName = holderName;
-        this.balance = balance;
+    public Account(String s, String dave, BigDecimal bigDecimal) {
+        this.vpa = s;
+        this.holderName = dave;
+        this.balance = bigDecimal;
     }
-
 }
